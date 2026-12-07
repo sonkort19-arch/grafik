@@ -88,7 +88,7 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
 </script>
 <title>MA График</title>
 <link rel="icon" type="image/png" sizes="64x64" href="ma-favicon-final-v6.png">
-<link rel="stylesheet" href="styles.css?v=20261207-public-repair">
+<link rel="stylesheet" href="styles.css?v=20261207-compact-repair-v2">
 <link rel="stylesheet" href="irma.css?v=20261012-v1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="ma-apple-touch-final-v6.png">
@@ -148,29 +148,45 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
     </div>
     <section id="repairCalculatorPage" class="hidden" aria-label="Калькулятор ремонта">
       <div class="card repair-price-card">
-        <h2>Калькулятор ремонта</h2>
-        <p class="repair-muted">Рассчитайте примерную стоимость ремонта телефона в своём регионе.</p>
-        <form id="repairForm" class="repair-price-form">
-          <label>Модель телефона (необязательно)<input id="repairModel" maxlength="100" placeholder="Например, iPhone 15 Pro"></label>
-          <label>Рыночная цена исправного б/у телефона, ₽<input id="repairPhone" type="number" inputmode="numeric" min="1" max="10000000" step="1" placeholder="45000" required></label>
-          <label>Средняя зарплата в регионе, ₽<input id="repairSalary" type="number" inputmode="numeric" min="1" max="10000000" step="1" value="63000" required><small>63 000 ₽ — исходный ориентир из согласованной модели. Для другого региона укажите актуальную среднюю зарплату.</small></label>
-          <label>Услуга<select id="repairService" required></select></label>
-          <label id="repairQualityField">Качество запчасти<select id="repairQuality"><option value="copy">Обычная копия</option><option value="premium">Качественная копия</option><option value="original">Оригинал</option></select></label>
-          <label id="repairPartsField">Цена запчасти, ₽<input id="repairParts" type="number" inputmode="numeric" min="0" max="10000000" step="1" placeholder="5000" required></label>
-          <label>Местная цена такого же ремонта, ₽ (необязательно)<input id="repairMarket" type="number" inputmode="numeric" min="1" max="20000000" step="1" placeholder="Цена вместе с запчастью"><small>Введите известный средний ориентир ближайших сервисов для аналогичной услуги и качества.</small></label>
-          <button type="submit" class="primary">Рассчитать стоимость</button>
-          <button type="reset" class="secondary">Очистить</button>
-        </form>
-        <p id="repairStatus" class="repair-price-error" role="status" aria-live="polite"></p>
-        <div id="repairResult" class="repair-price-result" hidden aria-live="polite">
-          <span id="repairModelResult" class="repair-muted"></span>
-          <span class="repair-muted">Рекомендуемая расчётная стоимость</span>
-          <strong id="repairTotal"></strong>
-          <span id="repairBreakdown"></span>
-          <span id="repairRatio" class="repair-muted"></span>
-          <small id="repairMarketNote"></small>
+        <div class="repair-price-head">
+          <h2>Калькулятор ремонта</h2>
+          <button type="reset" form="repairForm" class="repair-reset" aria-label="Сбросить расчёт">Сбросить</button>
         </div>
-        <p class="repair-muted repair-price-disclaimer">Предварительная оценка по введённым данным и опытной шкале. Не подтверждённая рыночная цена и не оферта. Итог зависит от диагностики. Цены телефона, запчастей и зарплаты пока вводятся вручную.</p>
+        <form id="repairForm" class="repair-price-form">
+          <div class="repair-price-grid">
+            <label>Модель <span class="repair-optional">(необяз.)</span><input id="repairModel" maxlength="100" placeholder="iPhone 15 Pro"></label>
+            <label>Цена б/у телефона, ₽<input id="repairPhone" type="number" inputmode="numeric" min="1" max="10000000" step="1" placeholder="45000" required></label>
+          </div>
+          <div class="repair-price-grid" id="repairCostGrid">
+            <label>Зарплата региона, ₽<input id="repairSalary" type="number" inputmode="numeric" min="1" max="10000000" step="1" value="63000" required></label>
+            <label id="repairPartsField">Закупка запчасти, ₽<input id="repairParts" type="number" inputmode="numeric" min="0" max="10000000" step="1" placeholder="5000" required></label>
+          </div>
+          <label>Услуга<select id="repairService" required></select></label>
+          <fieldset id="repairQualityField" class="repair-quality">
+            <legend>Качество запчасти</legend>
+            <div class="repair-quality-options">
+              <label><input type="radio" name="repairQuality" value="copy" checked><span>Копия</span></label>
+              <label><input type="radio" name="repairQuality" value="premium"><span>Хорошая</span></label>
+              <label><input type="radio" name="repairQuality" value="original"><span>Оригинал</span></label>
+            </div>
+          </fieldset>
+          <details class="repair-market" id="repairMarketDetails">
+            <summary>Цена конкурентов <span id="repairMarketSummary" class="repair-optional">необязательно</span></summary>
+            <label>Цена ремонта с запчастью, ₽<input id="repairMarket" type="number" inputmode="numeric" min="1" max="20000000" step="1" placeholder="Например, 7000"></label>
+          </details>
+          <div id="repairResult" class="repair-price-result" aria-live="polite">
+            <span class="repair-muted">Стоимость ремонта</span>
+            <strong id="repairTotal">—</strong>
+            <div id="repairBreakdown" class="repair-result-grid" hidden>
+              <div><span class="repair-muted">Запчасть</span><b id="repairPartTotal"></b></div>
+              <div><span class="repair-muted">Наценка</span><b id="repairMarkup"></b></div>
+              <div><span class="repair-muted">От цены телефона</span><b id="repairRatio"></b></div>
+            </div>
+            <small id="repairMarketNote" class="repair-muted" hidden></small>
+            <span id="repairStatus" class="repair-muted" role="status">Введите данные для расчёта.</span>
+          </div>
+        </form>
+        <p class="repair-muted repair-price-disclaimer">Предварительный расчёт. Итог зависит от диагностики.</p>
       </div>
     </section>
     <section id="employeeTodayPage" class="hidden">
@@ -1030,7 +1046,7 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
 <script defer src="history.js?v=20261012-daily-report-v1" onerror="window.MABoot&&window.MABoot.assetError('history.js')"></script>
 <script defer src="kpi.js?v=20260927-boot-recovery-v1" onerror="window.MABoot&&window.MABoot.assetError('kpi.js')"></script>
 <script defer src="safety.js?v=20260927-boot-recovery-v1" onerror="window.MABoot&&window.MABoot.assetError('safety.js')"></script>
-<script defer src="repair-calculator.js?v=20261207-public-repair"></script>
+<script defer src="repair-calculator.js?v=20261207-compact-repair-v2"></script>
 <script defer src="app.js?v=20261207-public-repair" onerror="window.MABoot&&window.MABoot.assetError('app.js')"></script>
 <script defer src="irma.js?v=20261012-v1" onerror="window.MABoot&&window.MABoot.assetError('irma.js')"></script>
 
