@@ -53,13 +53,14 @@ async function run(engine,options,name){
     await page.locator("#repairService").selectOption("clean");
     assert.equal(await page.locator("#repairPartsField").isVisible(),false);
     assert.equal(await page.locator("#repairQualityField").isVisible(),false);
+    assert.equal(await page.locator("#repairCostGrid").evaluate(el=>el.classList.contains("repair-single")),true);
     assert.notEqual(await total(),"—");
     await page.locator("#repairService").selectOption("display");
     assert.equal(await page.locator("#repairPartsField").isVisible(),true);
     await expectTotal("11500₽");
     const layout=await page.locator(".repair-price-card").evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth}));
     assert(layout.scrollWidth<=layout.viewport+1,JSON.stringify(layout));
-    if(options.isMobile)assert(layout.height<680,JSON.stringify(layout));
+    if(options.isMobile)assert(layout.height<620,JSON.stringify(layout));
     await page.locator('button[type="reset"]').click();
     await page.waitForFunction(()=>document.getElementById("repairTotal").textContent==="—");
     assert.equal(await page.locator("#repairSalary").inputValue(),"100000");

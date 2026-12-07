@@ -92,6 +92,7 @@
     function toggle(){
       const show=!!engine.services[service.value]?.parts;
       get("repairPartsField").hidden=!show;
+      get("repairCostGrid").classList.toggle("repair-single",!show);
       qualityField.hidden=!show;qualityField.disabled=!show;
       parts.required=show;parts.disabled=!show;
     }

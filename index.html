@@ -88,7 +88,7 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
 </script>
 <title>MA График</title>
 <link rel="icon" type="image/png" sizes="64x64" href="ma-favicon-final-v6.png">
-<link rel="stylesheet" href="styles.css?v=20261207-compact-repair">
+<link rel="stylesheet" href="styles.css?v=20261207-compact-repair-v2">
 <link rel="stylesheet" href="irma.css?v=20261012-v1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="ma-apple-touch-final-v6.png">
@@ -148,12 +148,18 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
     </div>
     <section id="repairCalculatorPage" class="hidden" aria-label="Калькулятор ремонта">
       <div class="card repair-price-card">
-        <h2>Калькулятор ремонта</h2>
+        <div class="repair-price-head">
+          <h2>Калькулятор ремонта</h2>
+          <button type="reset" form="repairForm" class="repair-reset" aria-label="Сбросить расчёт">Сбросить</button>
+        </div>
         <form id="repairForm" class="repair-price-form">
-          <label>Модель телефона <span class="repair-optional">(необязательно)</span><input id="repairModel" maxlength="100" placeholder="Например, iPhone 15 Pro"></label>
           <div class="repair-price-grid">
+            <label>Модель <span class="repair-optional">(необяз.)</span><input id="repairModel" maxlength="100" placeholder="iPhone 15 Pro"></label>
             <label>Цена б/у телефона, ₽<input id="repairPhone" type="number" inputmode="numeric" min="1" max="10000000" step="1" placeholder="45000" required></label>
+          </div>
+          <div class="repair-price-grid" id="repairCostGrid">
             <label>Зарплата региона, ₽<input id="repairSalary" type="number" inputmode="numeric" min="1" max="10000000" step="1" value="63000" required></label>
+            <label id="repairPartsField">Закупка запчасти, ₽<input id="repairParts" type="number" inputmode="numeric" min="0" max="10000000" step="1" placeholder="5000" required></label>
           </div>
           <label>Услуга<select id="repairService" required></select></label>
           <fieldset id="repairQualityField" class="repair-quality">
@@ -164,7 +170,6 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
               <label><input type="radio" name="repairQuality" value="original"><span>Оригинал</span></label>
             </div>
           </fieldset>
-          <label id="repairPartsField">Закупка запчасти, ₽<input id="repairParts" type="number" inputmode="numeric" min="0" max="10000000" step="1" placeholder="5000" required></label>
           <details class="repair-market" id="repairMarketDetails">
             <summary>Цена конкурентов <span id="repairMarketSummary" class="repair-optional">необязательно</span></summary>
             <label>Цена ремонта с запчастью, ₽<input id="repairMarket" type="number" inputmode="numeric" min="1" max="20000000" step="1" placeholder="Например, 7000"></label>
@@ -180,7 +185,6 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
             <small id="repairMarketNote" class="repair-muted" hidden></small>
             <span id="repairStatus" class="repair-muted" role="status">Введите данные для расчёта.</span>
           </div>
-          <button type="reset" class="repair-reset">Сбросить расчёт</button>
         </form>
         <p class="repair-muted repair-price-disclaimer">Предварительный расчёт. Итог зависит от диагностики.</p>
       </div>
@@ -1042,7 +1046,7 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
 <script defer src="history.js?v=20261012-daily-report-v1" onerror="window.MABoot&&window.MABoot.assetError('history.js')"></script>
 <script defer src="kpi.js?v=20260927-boot-recovery-v1" onerror="window.MABoot&&window.MABoot.assetError('kpi.js')"></script>
 <script defer src="safety.js?v=20260927-boot-recovery-v1" onerror="window.MABoot&&window.MABoot.assetError('safety.js')"></script>
-<script defer src="repair-calculator.js?v=20261207-compact-repair"></script>
+<script defer src="repair-calculator.js?v=20261207-compact-repair-v2"></script>
 <script defer src="app.js?v=20261207-public-repair" onerror="window.MABoot&&window.MABoot.assetError('app.js')"></script>
 <script defer src="irma.js?v=20261012-v1" onerror="window.MABoot&&window.MABoot.assetError('irma.js')"></script>
 
