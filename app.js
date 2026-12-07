@@ -1999,29 +1999,7 @@
     switchTab(tab);
   }
 
-  function repairAccessContext(){
-    if(isAdmin()) return {kind:"admin",id:currentAdminUserId()};
-    if(isServiceDeviceMode()) return {kind:"device",id:currentDeviceAccess.device.id};
-    return {kind:"employee",id:isEmployeePhoneMode()?selectedEmployee():""};
-  }
-
-  const repairCalculator=window.MARepairCalculator?.create({
-    context:repairAccessContext,
-    employees:()=>[...new Set([...activeManagerNames(),...activeEmployeeNames()])],
-    async load(access,employee,pin){
-      const body={op:"repair-calculator"};
-      if(access.kind==="device"){
-        body.service=serviceDeviceName();
-        body.deviceToken=loadShiftDeviceToken();
-        body.deviceProof=await signDeviceProof("shift",["repair-calculator",body.service,""]);
-      }else if(access.kind==="employee"){
-        body.employee=employee;
-        body.pin=pin;
-      }
-      const result=await shiftFunction(body,{admin:access.kind==="admin"});
-      return result.html;
-    }
-  });
+  const repairCalculator=window.MARepairCalculator?.create();
 
   function applyUserMode(){
     const employeeMode=isEmployeePhoneMode();
@@ -2035,8 +2013,7 @@
     const brand=document.querySelector(".brand");
 
     const repairOpen=!$("repairCalculatorPage").classList.contains("hidden");
-    const showRepairTab=employeeMode || serviceMode || !isMobileAdminNav();
-    $("repairTab").classList.toggle("hidden",!showRepairTab);
+    $("repairTab").classList.remove("hidden");
     repairCalculator?.sync(repairOpen);
 
     if(employeeMode){
@@ -2121,7 +2098,7 @@
     t6.textContent="Кошельки"; t6.dataset.tab="wallets"; t6.classList.remove("hidden");
 
     if(mobileAdmin){
-      // На телефоне набор задаёт сам JS: ровно 5 пунктов. CSS остаётся только страховкой.
+      // На телефоне калькулятор доступен напрямую, наряду с календарём.
       t4.classList.add("hidden");
       t5.classList.add("hidden");
       if(tMore){ tMore.textContent="Ещё"; tMore.dataset.tab="more"; tMore.classList.remove("hidden"); }
@@ -2130,7 +2107,7 @@
       t5.textContent="Настройки"; t5.dataset.tab="settings"; t5.classList.remove("hidden");
       if(tMore) tMore.classList.add("hidden");
     }
-    if(tMore) tMore.classList.toggle("active",mobileAdmin && (repairOpen || !$("historyPage").classList.contains("hidden") || !$("kpiPage").classList.contains("hidden") ||
+    if(tMore) tMore.classList.toggle("active",mobileAdmin && (!$("historyPage").classList.contains("hidden") || !$("kpiPage").classList.contains("hidden") ||
          !$("settingsPage").classList.contains("hidden")));
 
     $("employeePickerModal").classList.add("hidden");
@@ -5888,7 +5865,7 @@
       if(!b.classList.contains("hidden")) b.classList.toggle("active",b.dataset.tab===tab);
     });
     const moreTab=$("bottomTabMore");
-    if(moreTab) moreTab.classList.toggle("active",isMobileAdminNav() && (hist || sett || repair));
+    if(moreTab) moreTab.classList.toggle("active",isMobileAdminNav() && (hist || sett || kpi));
 
     if(employeeMode && repair) employeeMobileView=tab;
     if(employeeMode && (empToday || empMy || empCal)){
@@ -6426,7 +6403,7 @@
       return;
     }
     const more=$("bottomTabMore");
-    if(more) more.classList.toggle("active",isMobileAdminNav() && (!$("repairCalculatorPage").classList.contains("hidden") || !$("historyPage").classList.contains("hidden") || !$("kpiPage").classList.contains("hidden") ||
+    if(more) more.classList.toggle("active",isMobileAdminNav() && (!$("historyPage").classList.contains("hidden") || !$("kpiPage").classList.contains("hidden") ||
          !$("settingsPage").classList.contains("hidden")));
   }
 

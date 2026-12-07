@@ -88,7 +88,7 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
 </script>
 <title>MA График</title>
 <link rel="icon" type="image/png" sizes="64x64" href="ma-favicon-final-v6.png">
-<link rel="stylesheet" href="styles.css?v=20261127-repair">
+<link rel="stylesheet" href="styles.css?v=20261207-public-repair">
 <link rel="stylesheet" href="irma.css?v=20261012-v1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="ma-apple-touch-final-v6.png">
@@ -147,17 +147,31 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
       <button class="employee-identity-change" id="changeEmployeeGlobal">Сменить</button>
     </div>
     <section id="repairCalculatorPage" class="hidden" aria-label="Калькулятор ремонта">
-      <div id="repairAccess" class="card repair-access">
+      <div class="card repair-price-card">
         <h2>Калькулятор ремонта</h2>
-        <p id="repairStatus" role="status"></p>
-        <form id="repairUnlock" class="hidden">
-          <label id="repairEmployeeField" class="hidden">Сотрудник<select id="repairEmployee"></select></label>
-          <label>Личный PIN<input id="repairPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></label>
-          <button class="primary" type="submit">Открыть калькулятор</button>
+        <p class="repair-muted">Рассчитайте примерную стоимость ремонта телефона в своём регионе.</p>
+        <form id="repairForm" class="repair-price-form">
+          <label>Модель телефона (необязательно)<input id="repairModel" maxlength="100" placeholder="Например, iPhone 15 Pro"></label>
+          <label>Рыночная цена исправного б/у телефона, ₽<input id="repairPhone" type="number" inputmode="numeric" min="1" max="10000000" step="1" placeholder="45000" required></label>
+          <label>Средняя зарплата в регионе, ₽<input id="repairSalary" type="number" inputmode="numeric" min="1" max="10000000" step="1" value="63000" required><small>63 000 ₽ — исходный ориентир из согласованной модели. Для другого региона укажите актуальную среднюю зарплату.</small></label>
+          <label>Услуга<select id="repairService" required></select></label>
+          <label id="repairQualityField">Качество запчасти<select id="repairQuality"><option value="copy">Обычная копия</option><option value="premium">Качественная копия</option><option value="original">Оригинал</option></select></label>
+          <label id="repairPartsField">Цена запчасти, ₽<input id="repairParts" type="number" inputmode="numeric" min="0" max="10000000" step="1" placeholder="5000" required></label>
+          <label>Местная цена такого же ремонта, ₽ (необязательно)<input id="repairMarket" type="number" inputmode="numeric" min="1" max="20000000" step="1" placeholder="Цена вместе с запчастью"><small>Введите известный средний ориентир ближайших сервисов для аналогичной услуги и качества.</small></label>
+          <button type="submit" class="primary">Рассчитать стоимость</button>
+          <button type="reset" class="secondary">Очистить</button>
         </form>
-        <button id="repairRetry" class="secondary hidden" type="button">Повторить</button>
+        <p id="repairStatus" class="repair-price-error" role="status" aria-live="polite"></p>
+        <div id="repairResult" class="repair-price-result" hidden aria-live="polite">
+          <span id="repairModelResult" class="repair-muted"></span>
+          <span class="repair-muted">Рекомендуемая расчётная стоимость</span>
+          <strong id="repairTotal"></strong>
+          <span id="repairBreakdown"></span>
+          <span id="repairRatio" class="repair-muted"></span>
+          <small id="repairMarketNote"></small>
+        </div>
+        <p class="repair-muted repair-price-disclaimer">Предварительная оценка по введённым данным и опытной шкале. Не подтверждённая рыночная цена и не оферта. Итог зависит от диагностики. Цены телефона, запчастей и зарплаты пока вводятся вручную.</p>
       </div>
-      <div id="repairContent"></div>
     </section>
     <section id="employeeTodayPage" class="hidden">
       <div class="employee-hero">
@@ -602,7 +616,7 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
     <button class="tab" id="bottomTab4" data-tab="history">История</button>
     <button class="tab" id="bottomTab5" data-tab="settings">Настройки</button>
     <button class="tab" id="bottomTab6" data-tab="wallets">Кошельки</button>
-    <button class="tab hidden" id="repairTab" data-tab="repairCalculator">Калькулятор</button>
+    <button class="tab" id="repairTab" data-tab="repairCalculator">Калькулятор</button>
     <button class="tab hidden" id="bottomTabMore" data-tab="more">Ещё</button>
   </div>
 </nav>
@@ -620,7 +634,6 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
       <button class="secondary mobile-more-action" data-mobile-more-tab="kpi"><span class="mobile-more-icon">◎</span><span><b>KPI сотрудников</b><small>Дисциплина и нарушения</small></span></button>
       <button class="secondary mobile-more-action" data-mobile-more-tab="history"><span class="mobile-more-icon">◷</span><span><b>История</b><small>Смены и нарушения</small></span></button>
       <button class="secondary mobile-more-action" data-mobile-more-tab="settings"><span class="mobile-more-icon">⚙</span><span><b>Настройки</b><small>Система, PIN и устройства</small></span></button>
-      <button class="secondary mobile-more-action" data-mobile-more-tab="repairCalculator"><span class="mobile-more-icon">▦</span><span><b>Калькулятор</b><small>Стоимость ремонта</small></span></button>
     </div>
   </div>
 </div>
@@ -1017,8 +1030,8 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
 <script defer src="history.js?v=20261012-daily-report-v1" onerror="window.MABoot&&window.MABoot.assetError('history.js')"></script>
 <script defer src="kpi.js?v=20260927-boot-recovery-v1" onerror="window.MABoot&&window.MABoot.assetError('kpi.js')"></script>
 <script defer src="safety.js?v=20260927-boot-recovery-v1" onerror="window.MABoot&&window.MABoot.assetError('safety.js')"></script>
-<script defer src="repair-calculator.js?v=20261127"></script>
-<script defer src="app.js?v=20261127-repair" onerror="window.MABoot&&window.MABoot.assetError('app.js')"></script>
+<script defer src="repair-calculator.js?v=20261207-public-repair"></script>
+<script defer src="app.js?v=20261207-public-repair" onerror="window.MABoot&&window.MABoot.assetError('app.js')"></script>
 <script defer src="irma.js?v=20261012-v1" onerror="window.MABoot&&window.MABoot.assetError('irma.js')"></script>
 
 </body>

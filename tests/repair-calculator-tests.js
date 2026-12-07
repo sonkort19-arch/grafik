@@ -1,40 +1,198 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const vm = require("node:vm");
-
-// Check the access branch actually used by the deployed operation, with isolated staff and device fixtures.
-const source = fs.readFileSync("supabase/functions/ma-shifts/index.ts","utf8");
-const start = source.indexOf("async function handleRepairCalculator(");
-const end = source.indexOf("\nasync function ",start+1);
-assert(start>=0 && end>start);
-const handler = source.slice(start,end).replace("req:Request,body:any","req,body");
-let reads=0;
-const checker = (ok) => { if (!ok) throw new Error("denied"); };
-const admin = {from(name) {
-  assert.equal(name,"ma_repair_calculator");reads++;
-  return {select:field=>({eq:(key,value)=>({async single() {
-    assert.deepEqual([field,key,value],["html","id",1]);
-    return {data:{html:"<body>fixture</body>"}};
-  }})})};
-}};
-const ctx = {
-  admin, Response, corsHeaders:{}, configuredEmployeeNames:async()=>new Set(["staff"]),
-  loadScheduleSettings:async()=>({}), assertAdmin:async req=>checker(req.admin),
-  verifyEmployeeSubscriptionPin:async(name,pin)=>checker(name==="staff" && pin==="1234"),
-  verifyShiftDevice:async(service,token,proof,action,employee)=>checker(
-    service==="point" && token==="paired" && proof?.valid && action==="repair-calculator" && employee===""
-  )
-};
-vm.createContext(ctx);vm.runInContext(handler,ctx);
-(async()=>{
-  for (const [req,body] of [[{},{}],[{},{employee:"former",pin:"1234"}],[{},{employee:"staff",pin:"4321"}],[{},{deviceToken:"paired",service:"point"}]]) {
-    await assert.rejects(ctx.handleRepairCalculator(req,body));
-  }
-  assert.equal(reads,0);
-  for (const [req,body] of [[{admin:true},{}],[{},{employee:"staff",pin:"1234"}],[{},{deviceToken:"paired",service:"point",deviceProof:{valid:true}}]]) {
-    const resp=await ctx.handleRepairCalculator(req,body);
-    assert.equal(resp.headers.get("Cache-Control"),"no-store");
-    assert.equal((await resp.json()).html,"<body>fixture</body>");
-  }
-  assert.equal(reads,3);console.log("Repair calculator staff access checks passed");
-})().catch(e=>{console.error(e);process.exitCode=1;});
+const { calculate } = require("../repair-calculator.js");
+const cases=[
+  [
+    {
+      "phone": 45000,
+      "salary": 63000,
+      "parts": 5000
+    },
+    9000
+  ],
+  [
+    {
+      "phone": 45000,
+      "salary": 100000,
+      "parts": 5000
+    },
+    11500
+  ],
+  [
+    {
+      "phone": 45000,
+      "salary": 100000,
+      "parts": 5000,
+      "quality": "original"
+    },
+    15000
+  ],
+  [
+    {
+      "phone": 25000,
+      "salary": 100000,
+      "parts": 5000
+    },
+    9700
+  ],
+  [
+    {
+      "phone": 100000,
+      "salary": 63000,
+      "parts": 20000
+    },
+    30000
+  ],
+  [
+    {
+      "phone": 100000,
+      "salary": 63000,
+      "parts": 40000
+    },
+    50000
+  ],
+  [
+    {
+      "phone": 100000,
+      "salary": 63000,
+      "parts": 10000,
+      "quality": "original"
+    },
+    23000
+  ],
+  [
+    {
+      "phone": 150000,
+      "salary": 63000,
+      "parts": 4000,
+      "quality": "original"
+    },
+    24000
+  ],
+  [
+    {
+      "phone": 100000,
+      "salary": 63000,
+      "parts": 0,
+      "service": "body",
+      "quality": "original"
+    },
+    20000
+  ],
+  [
+    {
+      "phone": 25000,
+      "salary": 63000,
+      "parts": 0,
+      "service": "body"
+    },
+    4000
+  ],
+  [
+    {
+      "phone": 45000,
+      "salary": 63000,
+      "parts": 0,
+      "service": "body"
+    },
+    7000
+  ],
+  [
+    {
+      "phone": 100000,
+      "salary": 63000,
+      "service": "board",
+      "parts": 5000
+    },
+    25000
+  ],
+  [
+    {
+      "phone": 50000,
+      "salary": 63000,
+      "service": "clean"
+    },
+    500
+  ],
+  [
+    {
+      "phone": 10000,
+      "salary": 63000,
+      "service": "clean"
+    },
+    300
+  ],
+  [
+    {
+      "phone": 150000,
+      "salary": 63000,
+      "service": "clean"
+    },
+    1000
+  ],
+  [
+    {
+      "phone": 45000,
+      "salary": 63000,
+      "parts": 5000,
+      "market": 7000
+    },
+    7000
+  ],
+  [
+    {
+      "phone": 45000,
+      "salary": 63000,
+      "parts": 5000,
+      "market": 14000
+    },
+    13000
+  ],
+  [
+    {
+      "phone": 45000,
+      "salary": 63000,
+      "parts": 5000,
+      "market": 6000
+    },
+    9000
+  ],
+  [
+    {
+      "phone": 45000,
+      "salary": 63000,
+      "parts": 18000
+    },
+    22000
+  ],
+  [
+    {
+      "phone": 45000,
+      "salary": 63000,
+      "parts": 3000,
+      "quality": "premium"
+    },
+    7000
+  ],
+  [
+    {
+      "phone": 45000,
+      "salary": 63000,
+      "parts": 3000,
+      "quality": "copy"
+    },
+    7000
+  ]
+];
+for(const [input,expected] of cases)assert.equal(calculate(input).total,expected,JSON.stringify(input));
+for(const input of [{phone:0,salary:63000},{phone:45000,salary:0},{phone:45000,salary:63000,parts:-1},{phone:45000,salary:63000,parts:NaN},{phone:45000,salary:63000,service:"toString"}])assert.throws(()=>calculate(input));
+const html=fs.readFileSync("index.html","utf8");
+const section=html.match(/<section id="repairCalculatorPage"[\s\S]*?<\/section>/)[0];
+assert(!/repairPin|repairUnlock|repairAccess|type="password"|iframe/.test(section));
+assert(section.includes('id="repairForm"'));
+const app=fs.readFileSync("app.js","utf8");
+assert(app.includes('const repairCalculator=window.MARepairCalculator?.create();'));
+assert(!app.includes('op:"repair-calculator"'));
+assert(app.includes('$("repairTab").classList.remove("hidden")'));
+assert(!fs.readFileSync("supabase/functions/ma-shifts/index.ts","utf8").includes("handleRepairCalculator"));
+console.log("Public calculator: "+cases.length+" calculation cases, 5 invalid inputs and access guards passed");
