@@ -172,7 +172,6 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
             <label>Цена б/у телефона, ₽<input id="repairPhone" type="number" inputmode="numeric" min="1" max="10000000" step="1" placeholder="45000" required></label>
             <label id="repairPartsField">Закупка запчасти, ₽<input id="repairParts" type="number" inputmode="numeric" min="0" max="10000000" step="1" placeholder="5000" required></label>
           </div>
-          <label>Зарплата региона, ₽<input id="repairSalary" type="number" inputmode="numeric" min="1" max="10000000" step="1" value="63000" required></label>
           <label>Услуга<select id="repairService" required></select></label>
           <fieldset id="repairQualityField" class="repair-quality">
             <legend>Качество запчасти</legend>
@@ -196,6 +195,7 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
             </div>
             <small id="repairMarketNote" class="repair-muted" hidden></small>
             <span id="repairStatus" class="repair-muted" role="status">Введите данные для расчёта.</span>
+            <small id="repairConfigNote" class="repair-muted" hidden></small>
           </div>
         </form>
         <p class="repair-muted repair-price-disclaimer">Предварительный расчёт. Итог зависит от диагностики.</p>
@@ -519,6 +519,19 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
           </div>
         </details>
       </div>
+
+      <details class="section settings-main-section mobile-settings-fold hidden" id="repairPricingSettings">
+        <summary class="settings-title-row mobile-settings-summary">
+          <div><h2>Калькулятор ремонта</h2><div class="settings-subtitle">Общие настройки цен</div></div>
+        </summary>
+        <div class="field" style="margin-top:12px">
+          <label for="repairAdminSalary">Средняя зарплата региона, ₽</label>
+          <input id="repairAdminSalary" type="number" inputmode="numeric" min="1" max="10000000" step="1" value="63000">
+          <small class="repair-muted">Используется в расчётах всех сотрудников. Изменять может только администратор.</small>
+        </div>
+        <button class="primary" type="button" id="saveRepairSalaryBtn" style="width:100%">Сохранить для всех</button>
+        <p id="repairSalarySettingsStatus" class="repair-muted" role="status"></p>
+      </details>
 
       <!-- 2. ТЕКУЩАЯ СХЕМА -->
       <details class="section settings-main-section mobile-settings-fold" id="settingsScheduleFold" open>
@@ -1058,9 +1071,9 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
 <script defer src="history.js?v=20261012-daily-report-v1" onerror="window.MABoot&&window.MABoot.assetError('history.js')"></script>
 <script defer src="kpi.js?v=20260927-boot-recovery-v1" onerror="window.MABoot&&window.MABoot.assetError('kpi.js')"></script>
 <script defer src="safety.js?v=20260927-boot-recovery-v1" onerror="window.MABoot&&window.MABoot.assetError('safety.js')"></script>
-<script defer src="repair-calculator.js?v=20261207-compact-repair-v2"></script>
+<script defer src="repair-calculator.js?v=20261207-shared-salary"></script>
 <script defer src="account-menu.js?v=20261207-account-menu"></script>
-<script defer src="app.js?v=20261207-account-menu" onerror="window.MABoot&&window.MABoot.assetError('app.js')"></script>
+<script defer src="app.js?v=20261207-shared-salary" onerror="window.MABoot&&window.MABoot.assetError('app.js')"></script>
 <script defer src="irma.js?v=20261207-account-menu" onerror="window.MABoot&&window.MABoot.assetError('irma.js')"></script>
 
 </body>

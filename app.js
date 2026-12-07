@@ -1999,7 +1999,31 @@
     switchTab(tab);
   }
 
-  const repairCalculator=window.MARepairCalculator?.create();
+  // A separate configuration row avoids coupling calculator prices to schedule edits/restores.
+  const REPAIR_CONFIG_ROW_ID="repair-pricing";
+  async function loadRepairRegionalSalary(){
+    const res=await authFetch(`/rest/v1/${CLOUD_TABLE}?id=eq.${REPAIR_CONFIG_ROW_ID}&select=settings`,{method:"GET"});
+    if(!res.ok)throw await httpErrorFromResponse(res,"Не удалось загрузить настройку калькулятора");
+    const rows=await res.json();
+    if(!Array.isArray(rows))throw Error("Некорректный ответ облака");
+    return rows.length?rows[0].settings?.regionalSalary:null;
+  }
+  async function saveRepairRegionalSalary(value){
+    if(!isAdmin()||!cloudConfigured())throw Error("Настройка доступна только администратору онлайн.");
+    if(!Number.isInteger(value)||value<1||value>10000000)throw Error("Некорректная сумма.");
+    const token=await getAdminToken();
+    if(!token)throw Error("Войдите как администратор.");
+    // The existing table RLS permits writes only for the owner, not employee/anonymous sessions.
+    const res=await authFetch(`/rest/v1/${CLOUD_TABLE}?on_conflict=id`,{
+      method:"POST",headers:{Authorization:"Bearer "+token,Prefer:"resolution=merge-duplicates,return=representation"},
+      body:JSON.stringify({id:REPAIR_CONFIG_ROW_ID,settings:{regionalSalary:value},updated_at:new Date().toISOString()})
+    });
+    if(!res.ok)throw Error("Не удалось сохранить настройку. Проверьте права администратора и подключение.");
+    const rows=await res.json();
+    if(!Array.isArray(rows)||rows[0]?.id!==REPAIR_CONFIG_ROW_ID||rows[0]?.settings?.regionalSalary!==value)throw Error("Облако не подтвердило сохранение.");
+    return value;
+  }
+  const repairCalculator=window.MARepairCalculator?.create({loadSalary:loadRepairRegionalSalary,saveSalary:saveRepairRegionalSalary,isAdmin,notify:toast});
 
   function applyUserMode(){
     const employeeMode=isEmployeePhoneMode();
@@ -5442,6 +5466,7 @@
   }
 
   function populateSettings(){
+    repairCalculator?.showSettings();
     $("anchorDate").value=settings.anchorDate;
     $("serviceBlockDays").value=settings.serviceBlockDays;
     $("service1").value=settings.service1; $("service2").value=settings.service2;
@@ -6437,6 +6462,7 @@
       }
       if(!cloudConfigured()) return true;
       const tasks=[syncFromCloud(false),loadTodayShifts(false)];
+      if(!$("repairCalculatorPage").classList.contains("hidden")||isAdmin()&&!$("settingsPage").classList.contains("hidden"))tasks.push(repairCalculator?.refresh());
       if(isAdmin() && !$("walletsPage").classList.contains("hidden")) tasks.push(syncWalletsCloud(false));
       await Promise.allSettled(tasks);
       return true;
@@ -6529,6 +6555,7 @@
       syncTimer=setInterval(()=>{
         if(!document.hidden){
           syncFromCloud(false);
+          if(!$("repairCalculatorPage").classList.contains("hidden")||isAdmin()&&!$("settingsPage").classList.contains("hidden"))void repairCalculator?.refresh();
           if(isAdmin() && !$("walletsPage").classList.contains("hidden")) syncWalletsCloud(false);
         }
       },SYNC_INTERVAL_MS);
