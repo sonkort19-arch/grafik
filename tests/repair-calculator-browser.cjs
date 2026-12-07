@@ -75,6 +75,30 @@ async function run(engine,options,name){
     await page.locator("#repairPhone").fill("45000");
     await page.locator("#repairParts").fill("5000");
     await expectTotal("9000₽");
+    if(options.hasTouch){
+      // Use actual browser touch input, not locator.click(), to reproduce consecutive finger taps.
+      const qualityButtons=await page.locator(".repair-quality-options label").evaluateAll(nodes=>nodes.map(el=>{
+        const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};
+      }));
+      await page.evaluate(()=>{
+        window.rapidTouchSelections=[];
+        document.getElementById("repairQualityField").addEventListener("change",e=>window.rapidTouchSelections.push({value:e.target.value,time:performance.now()}));
+      });
+      const order=[2,1,0,2,0,1,2,0,1,0];
+      for(const i of order)await page.touchscreen.tap(qualityButtons[i].x,qualityButtons[i].y);
+      const captured=await page.evaluate(()=>window.rapidTouchSelections);
+      assert.deepEqual(captured.map(item=>item.value),order.map(i=>["copy","premium","original"][i]));
+      assert(captured.some((item,i)=>i>0&&item.time-captured[i-1].time<280),"Expected a pair of taps within the former 280 ms cancellation window");
+      assert.equal(await page.locator('input[name="repairQuality"]:checked').inputValue(),"copy");
+      await expectTotal("9000₽");
+      console.log("Rapid touch selections: "+captured.length+"/"+order.length);
+      const competitors=page.locator("#repairMarketDetails summary");
+      const bounds=await competitors.boundingBox();
+      await page.touchscreen.tap(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+      assert.notEqual(await page.locator("#repairMarketDetails").getAttribute("open"),null);
+      await page.touchscreen.tap(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+      assert.equal(await page.locator("#repairMarketDetails").getAttribute("open"),null);
+    }
     await page.locator('label:has(input[value="premium"])').click();
     await expectTotal("9000₽");
     await page.locator('label:has(input[value="original"])').click();
