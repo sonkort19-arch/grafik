@@ -49,7 +49,8 @@ async function run(engine,options,name){
     assert.equal(await page.locator("#adminBtn").isVisible(),false);
     await page.locator("#irmaClose").click();
     await account.click();
-    await page.locator("#repairPhone").click();
+    // The dropdown overlays the top form fields; click a genuinely outside target.
+    await page.locator("#repairResult").click();
     assert.equal(await page.locator("#adminBtn").isVisible(),false);
     await account.click();
     await page.keyboard.press("Escape");
