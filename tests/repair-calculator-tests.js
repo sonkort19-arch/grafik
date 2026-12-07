@@ -193,6 +193,8 @@ assert(section.includes('id="repairForm"'));
 assert(!section.includes('id="repairModel"'),"Unused model field must not be required or displayed");
 assert(!fs.readFileSync("repair-calculator.js","utf8").includes("repairModel"),"Pricing must not depend on device model");
 const app=fs.readFileSync("app.js","utf8");
+assert(!/lastTouchEndForZoom|document\.addEventListener\(["']touchend["']/.test(app),"Global touchend cancellation drops intentional rapid taps");
+assert(fs.readFileSync("styles.css","utf8").includes(".bottom .tab{touch-action:manipulation}"),"Touch zoom protection must not cancel clicks");
 assert(app.includes('const repairCalculator=window.MARepairCalculator?.create({loadSalary:loadRepairRegionalSalary,saveSalary:saveRepairRegionalSalary,isAdmin,notify:toast});'));
 assert(!section.includes('id="repairSalary"')&&!section.includes('repairAdminSalary'),"No salary editing on employee calculator");
 assert(html.includes('id="repairPricingSettings"')&&html.includes('id="repairAdminSalary"'));

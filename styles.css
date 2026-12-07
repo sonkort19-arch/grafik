@@ -109,3 +109,16 @@ body.repair-page-active:not(.startup-shift-mode) .employee-identity-bar{display:
   .repair-price-disclaimer{margin-top:3px;font-size:10px}
   .repair-reset{min-height:32px}
 }
+
+/* Touch controls must accept consecutive taps; show selection rather than a persistent native tap highlight. */
+.repair-price-form .repair-quality-options label,
+.repair-price-form .repair-quality-options span,
+.repair-price-form select,
+.repair-market summary,
+.repair-reset,
+.ma-account-menu>summary,
+.ma-account-action,
+.bottom .tab{touch-action:manipulation}
+.repair-quality-options label,.repair-market summary,.repair-reset,.ma-account-menu>summary,.bottom .tab{-webkit-tap-highlight-color:transparent}
+.repair-quality-options label:active span{opacity:.82}
+.repair-market summary:active,.repair-reset:active,.ma-account-menu>summary:active,.bottom .tab:active{opacity:.72}

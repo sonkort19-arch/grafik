@@ -6409,15 +6409,7 @@
   $("mobileMoreModal").addEventListener("click",e=>{ if(e.target===$("mobileMoreModal")) closeMobileMoreMenu(); });
   document.querySelectorAll("[data-mobile-more-tab]").forEach(b=>b.onclick=()=>openMobileMoreTab(b.dataset.mobileMoreTab));
   document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
-  let lastTouchEndForZoom=0;
-  document.addEventListener("touchend",(e)=>{
-    if(e.touches && e.touches.length>0) return;
-    const now=Date.now();
-    if(now-lastTouchEndForZoom<280){
-      e.preventDefault();
-    }
-    lastTouchEndForZoom=now;
-  },{passive:false});
+  // Native touch-action handles double-tap zoom without cancelling legitimate taps.
 
   if(window.matchMedia("(max-width:760px)").matches){
     ["settingsScheduleFold","settingsPinsFold","settingsDevicesFold"].forEach(id=>{ const el=$(id); if(el) el.open=false; });
