@@ -190,6 +190,7 @@ assertScriptOrder('index.html', [
   'kpi.js',
   'safety.js',
   'repair-calculator.js',
+  'account-menu.js',
   'app.js'
 ]);
 

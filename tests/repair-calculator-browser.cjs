@@ -6,7 +6,12 @@ const { chromium, webkit, devices }=require("playwright");
 const root=path.resolve(__dirname,"..");
 const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const section=html.match(/<section id="repairCalculatorPage"[\s\S]*?<\/section>/)[0].replace('class="hidden"','');
-const fixture='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/styles.css"></head><body class="employee-phone-mode"><main class="page">'+section+'</main><script src="/repair-calculator.js"></script><script>window.MARepairCalculator.create();</script></body></html>';
+const header=html.match(/<header class="topbar" id="topbar">[\s\S]*?<\/header>/)[0].replace('id="scheduleControls"','id="scheduleControls" class="hidden"');
+const identity=html.match(/<div class="employee-identity-bar" id="employeeIdentityBar">[\s\S]*?<\/button>\s*<\/div>/)[0];
+const nav=html.match(/<nav class="bottom">[\s\S]*?<\/nav>/)[0];
+const appSource=fs.readFileSync(path.join(root,"app.js"),"utf8");
+const adminHandler=appSource.match(/  \$\("adminBtn"\)\.onclick=\(\)=>\{[^\n]+\};/)[0];
+const fixture='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/irma.css"></head><body class="employee-phone-mode repair-page-active"><div class="app">'+header+'<main class="page">'+identity+section+'</main></div>'+nav+'<script src="/repair-calculator.js"></script><script src="/account-menu.js"></script><script src="/irma.js"></script><script>window.MARepairCalculator.create();const $=id=>document.getElementById(id);let admin=false;const isAdmin=()=>admin;const openLoginModal=()=>window.lastAdminAction="login";const switchTab=tab=>window.lastAdminAction=tab;'+adminHandler+';const inner=$("bottomInner");inner.className="bottom-inner staff-four";for(const id of ["bottomTab4","bottomTab5","bottomTab6","bottomTabMore"])$(id).classList.add("hidden");</script></body></html>';
 async function run(engine,options,name){
   const browser=await engine.launch({headless:true});
   try{
@@ -23,6 +28,35 @@ async function run(engine,options,name){
     });
     await page.route(/^(?!https:\/\/ma-repair-test\.invalid\/).*/,route=>route.abort());
     await page.goto("https://ma-repair-test.invalid/");
+    const account=page.locator("#accountMenu summary");
+    assert.equal(await page.locator("#adminBtn").isVisible(),false);
+    assert.equal(await page.locator("#irmaAccountBtn").isVisible(),false);
+    assert.equal(await page.locator("#employeeIdentityBar").isVisible(),false);
+    await account.click();
+    assert.equal(await page.locator("#adminBtn").isVisible(),true);
+    assert.equal(await page.locator("#irmaAccountBtn").isVisible(),true);
+    await page.locator("#adminBtn").click();
+    assert.equal(await page.evaluate(()=>window.lastAdminAction),"login");
+    assert.equal(await page.locator("#adminBtn").isVisible(),false);
+    await page.evaluate(()=>{admin=true});
+    await account.click();
+    await page.locator("#adminBtn").click();
+    assert.equal(await page.evaluate(()=>window.lastAdminAction),"settings");
+    await account.click();
+    await page.locator("#irmaAccountBtn").click();
+    assert.equal(await page.locator("#irmaModal").isVisible(),true);
+    assert.equal(await page.locator("#irmaLoginView").isVisible(),true);
+    assert.equal(await page.locator("#adminBtn").isVisible(),false);
+    await page.locator("#irmaClose").click();
+    await account.click();
+    await page.locator("#repairPhone").click();
+    assert.equal(await page.locator("#adminBtn").isVisible(),false);
+    await account.click();
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("#accountMenu").getAttribute("open"),null);
+    await page.evaluate(()=>document.body.classList.remove("repair-page-active"));
+    assert.equal(await page.locator("#employeeIdentityBar").isVisible(),true);
+    await page.evaluate(()=>document.body.classList.add("repair-page-active"));
     const total=()=>page.locator("#repairTotal").innerText();
     const normalize=s=>s.replace(/\s/g,"");
     const expectTotal=async expected=>assert.equal(normalize(await total()),expected);
@@ -60,7 +94,15 @@ async function run(engine,options,name){
     await expectTotal("11500₽");
     const layout=await page.locator(".repair-price-card").evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth}));
     assert(layout.scrollWidth<=layout.viewport+1,JSON.stringify(layout));
-    if(options.isMobile)assert(layout.height<620,JSON.stringify(layout));
+    if(options.isMobile){
+      assert(layout.height<620,JSON.stringify(layout));
+      const fit=await page.evaluate(()=>({height:document.documentElement.scrollHeight,viewport:innerHeight,resultBottom:document.getElementById("repairResult").getBoundingClientRect().bottom,navTop:document.querySelector(".bottom").getBoundingClientRect().top}));
+      assert(fit.height<=fit.viewport+2,JSON.stringify(fit));
+      assert(fit.resultBottom<=fit.navTop,JSON.stringify(fit));
+      await page.evaluate(()=>scrollTo(0,200));
+      assert.equal(await page.evaluate(()=>scrollY),0);
+      console.log("Calculator shell fits without empty scrolling: "+JSON.stringify(fit));
+    }
     await page.locator('button[type="reset"]').click();
     await page.waitForFunction(()=>document.getElementById("repairTotal").textContent==="—");
     assert.equal(await page.locator("#repairSalary").inputValue(),"100000");
