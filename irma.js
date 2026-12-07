@@ -19,8 +19,8 @@
   const defaultFrom=()=>new Date(Date.now()-29*86400000).toISOString().slice(0,10);
   const dateRU=key=>{const parts=String(key||"").split("-");return parts.length===3?parts.reverse().join("."):String(key||"");};
   function updateButton(){
-    const button=$("irmaAccountBtn");
-    if(button)button.textContent=session?.token&&session.expiresAt>Date.now()?"Ирма · Отчёты":"Вход Ирмы";
+    const label=$("irmaEntryLabel");
+    if(label)label.textContent=session?.token&&session.expiresAt>Date.now()?"Ирма · Отчёты":"Вход Ирмы";
   }
   function openModal(){
     $("irmaModal").classList.remove("hidden");
@@ -29,6 +29,7 @@
   }
   function closeModal(){$("irmaModal").classList.add("hidden");}
   function showLogin(){
+    $("irmaHeading").textContent="Кабинет Ирмы";
     $("irmaLoginView").classList.remove("hidden");
     $("irmaReportsView").classList.add("hidden");
     $("irmaLoginError").textContent="";
@@ -47,7 +48,7 @@
     try{
       const data=await api("login",{username:$("irmaUsername").value.trim(),password:$("irmaPassword").value});
       session={token:data.token,expiresAt:data.expiresAt,username:data.username,employee:data.employee};
-      sessionStorage.setItem(KEY,JSON.stringify(session));
+      try{sessionStorage.setItem(KEY,JSON.stringify(session));}catch(_){}
       $("irmaPassword").value="";
       updateButton();showReports();
     }catch(e){$("irmaLoginError").textContent=e.message||"Вход не выполнен";}
@@ -95,11 +96,8 @@
     }finally{button.disabled=false;}
   }
   function init(){
-    const adminBtn=$("adminBtn");
-    if(!adminBtn)return;
-    const button=document.createElement("button");
-    button.type="button";button.id="irmaAccountBtn";button.className="authbtn irma-entry";
-    adminBtn.parentNode.insertBefore(button,adminBtn);
+    const button=$("irmaAccountBtn");
+    if(!button)return;
     button.onclick=openModal;
     const modal=document.createElement("div");
     modal.className="modal hidden";modal.id="irmaModal";
@@ -124,6 +122,7 @@
       </div>
     </div>`;
     document.body.appendChild(modal);
+    button.classList.remove("hidden");
     updateButton();
     $("irmaClose").onclick=closeModal;
     modal.onclick=e=>{if(e.target===modal)closeModal();};

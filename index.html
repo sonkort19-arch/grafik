@@ -88,8 +88,8 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
 </script>
 <title>MA График</title>
 <link rel="icon" type="image/png" sizes="64x64" href="ma-favicon-final-v6.png">
-<link rel="stylesheet" href="styles.css?v=20261207-compact-repair-v2">
-<link rel="stylesheet" href="irma.css?v=20261012-v1">
+<link rel="stylesheet" href="styles.css?v=20261207-account-menu-v2">
+<link rel="stylesheet" href="irma.css?v=20261207-account-menu">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="ma-apple-touch-final-v6.png">
 </head>
@@ -118,9 +118,24 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
   <header class="topbar" id="topbar">
     <div class="brandrow">
       <div class="brand">MA График</div>
-      <div style="display:flex;align-items:center;gap:8px">
+      <div class="ma-header-actions">
         <div class="badge" id="saveBadge">Загрузка…</div>
-        <button class="authbtn" id="adminBtn">Администратор</button>
+        <details id="accountMenu" class="ma-account-menu">
+          <summary aria-label="Меню аккаунтов" title="Меню аккаунтов">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.3"/><path d="M5 19v-1.6a5.5 5.5 0 0 1 5.5-5.5h3a5.5 5.5 0 0 1 5.5 5.5V19"/></svg>
+          </summary>
+          <div class="ma-account-panel" aria-label="Аккаунты">
+            <div class="ma-account-caption">Аккаунты</div>
+            <button type="button" class="ma-account-action" id="adminBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v5c0 4.8-3.1 8-8 10-4.9-2-8-5.2-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span id="adminEntryLabel">Вход администратора</span>
+            </button>
+            <button type="button" class="ma-account-action hidden" id="irmaAccountBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+              <span id="irmaEntryLabel">Вход Ирмы</span>
+            </button>
+          </div>
+        </details>
       </div>
     </div>
     <div id="scheduleControls">
@@ -1047,8 +1062,9 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
 <script defer src="kpi.js?v=20260927-boot-recovery-v1" onerror="window.MABoot&&window.MABoot.assetError('kpi.js')"></script>
 <script defer src="safety.js?v=20260927-boot-recovery-v1" onerror="window.MABoot&&window.MABoot.assetError('safety.js')"></script>
 <script defer src="repair-calculator.js?v=20261207-compact-repair-v2"></script>
-<script defer src="app.js?v=20261207-public-repair" onerror="window.MABoot&&window.MABoot.assetError('app.js')"></script>
-<script defer src="irma.js?v=20261012-v1" onerror="window.MABoot&&window.MABoot.assetError('irma.js')"></script>
+<script defer src="account-menu.js?v=20261207-account-menu"></script>
+<script defer src="app.js?v=20261207-account-menu" onerror="window.MABoot&&window.MABoot.assetError('app.js')"></script>
+<script defer src="irma.js?v=20261207-account-menu" onerror="window.MABoot&&window.MABoot.assetError('irma.js')"></script>
 
 </body>
 </html>

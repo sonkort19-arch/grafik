@@ -2013,6 +2013,7 @@
     const brand=document.querySelector(".brand");
 
     const repairOpen=!$("repairCalculatorPage").classList.contains("hidden");
+    document.body.classList.toggle("repair-page-active",repairOpen);
     $("repairTab").classList.remove("hidden");
     repairCalculator?.sync(repairOpen);
 
@@ -2030,7 +2031,7 @@
       t6.classList.add("hidden");
       if(tMore) tMore.classList.add("hidden");
 
-      $("adminBtn").textContent="Админ";
+      $("adminEntryLabel").textContent="Вход администратора";
       ensureEmployeeSelected();
       renderEmployeePages();
 
@@ -2067,7 +2068,7 @@
       t6.classList.add("hidden");
       if(tMore) tMore.classList.add("hidden");
 
-      $("adminBtn").textContent="Админ";
+      $("adminEntryLabel").textContent="Вход администратора";
       if($("attentionTitle")) $("attentionTitle").textContent="Контроль смены";
       $("employeePickerModal").classList.add("hidden");
 
@@ -2128,7 +2129,7 @@
 
   function updateAuthUI(){
     const btn=$("adminBtn"); if(!btn) return;
-    btn.textContent=isAdmin() ? "Админ ✓" : ((isEmployeePhoneMode() || isServiceDeviceMode()) ? "Админ" : "Администратор");
+    $("adminEntryLabel").textContent=isAdmin() ? "Настройки администратора" : "Вход администратора";
     if($("quickReplaceBtn")) $("quickReplaceBtn").classList.toggle("hidden",!isAdmin());
     updateCloudSettingsState();
     if(!document.body.classList.contains("app-booting") && $("todayShiftCards")) renderTodayShifts();
@@ -5836,6 +5837,7 @@
 
     const repair=tab==="repairCalculator";
     $("repairCalculatorPage").classList.toggle("hidden",!repair);
+    document.body.classList.toggle("repair-page-active",repair);
     if(repair && !repairCalculator) $("repairStatus").textContent="Не удалось загрузить калькулятор. Обновите приложение.";
     repairCalculator?.sync(repair);
     const empToday=tab==="employeeToday";
@@ -5904,7 +5906,7 @@
       renderDesktopCalendar();
     }
 
-    window.scrollTo({top:0,behavior:"smooth"});
+    window.scrollTo({top:0,behavior:repair?"auto":"smooth"});
   }
   function exportSettings(){
     downloadFullBackup("MA_Grafik_full_backup");
@@ -6107,6 +6109,9 @@
   }
 
   function switchTabLocalSettings(){
+    $("repairCalculatorPage").classList.add("hidden");
+    document.body.classList.remove("repair-page-active");
+    repairCalculator?.sync(false);
     const sched=false;
     $("schedulePage").classList.toggle("hidden",!sched);
     $("desktopCalendarPage").classList.add("hidden");

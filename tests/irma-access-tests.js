@@ -5,6 +5,9 @@ const frontend=read("irma.js"),index=read("index.html"),api=read("supabase/funct
 const migration=read("supabase/migrations/20261012180000_add_marketer_account.sql");
 assert(index.includes('src="irma.js?')&&index.includes('href="irma.css?'));
 assert(frontend.includes("sessionStorage.setItem(KEY")&&frontend.includes("Вход Ирмы"));
+assert(index.includes('id="accountMenu"')&&index.includes('id="irmaAccountBtn"')&&index.includes('id="adminBtn"'));
+assert(!frontend.includes('adminBtn.parentNode.insertBefore'));
+assert(frontend.includes('button.classList.remove("hidden")'));
 assert(frontend.includes("escapeHtml(reason)"),"Reports must escape user-provided text");
 assert(frontend.includes("Показать отчёты"));
 assert(!frontend.includes("3578")&&!api.includes("3578"),"Never ship password to frontend or edge source");
