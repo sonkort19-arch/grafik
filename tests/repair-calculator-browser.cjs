@@ -6,12 +6,13 @@ const { chromium, webkit, devices }=require("playwright");
 const root=path.resolve(__dirname,"..");
 const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const section=html.match(/<section id="repairCalculatorPage"[\s\S]*?<\/section>/)[0].replace('class="hidden"','');
+const pricingSettings=html.match(/<details class="section settings-main-section mobile-settings-fold hidden" id="repairPricingSettings">[\s\S]*?<\/details>/)[0];
 const header=html.match(/<header class="topbar" id="topbar">[\s\S]*?<\/header>/)[0].replace('id="scheduleControls"','id="scheduleControls" class="hidden"');
 const identity=html.match(/<div class="employee-identity-bar" id="employeeIdentityBar">[\s\S]*?<\/button>\s*<\/div>/)[0];
 const nav=html.match(/<nav class="bottom">[\s\S]*?<\/nav>/)[0];
 const appSource=fs.readFileSync(path.join(root,"app.js"),"utf8");
 const adminHandler=appSource.match(/  \$\("adminBtn"\)\.onclick=\(\)=>\{[^\n]+\};/)[0];
-const fixture='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/irma.css"></head><body class="employee-phone-mode repair-page-active"><div class="app">'+header+'<main class="page">'+identity+section+'</main></div>'+nav+'<script src="/repair-calculator.js"></script><script src="/account-menu.js"></script><script src="/irma.js"></script><script>window.MARepairCalculator.create();const $=id=>document.getElementById(id);let admin=false;const isAdmin=()=>admin;const openLoginModal=()=>window.lastAdminAction="login";const switchTab=tab=>window.lastAdminAction=tab;'+adminHandler+';const inner=$("bottomInner");inner.className="bottom-inner staff-four";for(const id of ["bottomTab4","bottomTab5","bottomTab6","bottomTabMore"])$(id).classList.add("hidden");</script></body></html>';
+const fixture='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/irma.css"></head><body class="employee-phone-mode repair-page-active"><div class="app">'+header+'<main class="page">'+identity+section+'<section id="settingsPage" class="hidden">'+pricingSettings+'</section></main></div>'+nav+'<script src="/repair-calculator.js"></script><script src="/account-menu.js"></script><script src="/irma.js"></script><script>const $=id=>document.getElementById(id);let admin=false;const isAdmin=()=>admin;window.repairController=window.MARepairCalculator.create({isAdmin,loadSalary:async()=>Number(sessionStorage.getItem("test-shared-salary")||63000),saveSalary:async value=>{if(!isAdmin())throw Error("Forbidden");sessionStorage.setItem("test-shared-salary",String(value));return value}});const openLoginModal=()=>window.lastAdminAction="login";const switchTab=tab=>window.lastAdminAction=tab;'+adminHandler+';const inner=$("bottomInner");inner.className="bottom-inner staff-four";for(const id of ["bottomTab4","bottomTab5","bottomTab6","bottomTabMore"])$(id).classList.add("hidden");</script></body></html>';
 async function run(engine,options,name){
   const browser=await engine.launch({headless:true});
   try{
@@ -65,6 +66,10 @@ async function run(engine,options,name){
     assert.equal(await page.locator('button[type="submit"]').count(),0);
     await expectTotal("—");
     assert.equal(await page.locator("#repairModel").count(),0);
+    assert.equal(await page.locator("#repairCalculatorPage #repairSalary").count(),0);
+    await page.evaluate(()=>{admin=false;window.repairController.sync(true);document.getElementById("settingsPage").classList.remove("hidden")});
+    assert.equal(await page.locator("#repairPricingSettings").isVisible(),false);
+    await page.evaluate(()=>document.getElementById("settingsPage").classList.add("hidden"));
     assert.equal(await page.locator("#repairCostGrid #repairPhone").count(),1);
     assert.equal(await page.locator("#repairCostGrid #repairParts").count(),1);
     await page.locator("#repairPhone").fill("45000");
@@ -74,8 +79,14 @@ async function run(engine,options,name){
     await expectTotal("9000₽");
     await page.locator('label:has(input[value="original"])').click();
     await expectTotal("11000₽");
-    await page.locator("#repairSalary").fill("100000");
+    await page.evaluate(()=>{admin=true;document.getElementById("settingsPage").classList.remove("hidden");window.repairController.showSettings()});
+    await page.locator("#repairPricingSettings summary").click();
+    await page.locator("#repairAdminSalary").fill("100000");
+    await page.locator("#saveRepairSalaryBtn").click();
+    await page.waitForFunction(()=>sessionStorage.getItem("test-shared-salary")==="100000"&&document.getElementById("repairSalarySettingsStatus").textContent.includes("Сохранено"));
+    await page.evaluate(()=>{admin=false;document.getElementById("settingsPage").classList.add("hidden");window.repairController.sync(true)});
     await expectTotal("15000₽");
+    assert.equal(await page.locator("#repairPricingSettings").isVisible(),false);
     await page.locator('label:has(input[value="copy"])').click();
     await expectTotal("11500₽");
     await page.locator("#repairMarketDetails summary").click();
@@ -108,10 +119,14 @@ async function run(engine,options,name){
     }
     await page.locator('button[type="reset"]').click();
     await page.waitForFunction(()=>document.getElementById("repairTotal").textContent==="—");
-    assert.equal(await page.locator("#repairSalary").inputValue(),"100000");
     assert.equal(await page.locator("#repairPhone").inputValue(),"");
+    await page.evaluate(()=>localStorage.setItem("ma.repair.salary.v1","200000"));
     await page.reload();
-    assert.equal(await page.locator("#repairSalary").inputValue(),"100000");
+    await page.locator("#repairPhone").fill("45000");
+    await page.locator("#repairParts").fill("5000");
+    await page.waitForFunction(()=>document.getElementById("repairTotal").textContent.replace(/\s/g,"")==="11500₽");
+    await page.evaluate(()=>{sessionStorage.setItem("test-shared-salary","63000");return window.repairController.refresh(true)});
+    await expectTotal("9000₽");
     assert.deepEqual(errors,[]);
     console.log("Compact repair UI passed: "+name+" "+JSON.stringify(layout));
     await context.close();

@@ -68,27 +68,78 @@
   if(typeof module==="object"&&module.exports)module.exports=engine;
   if(typeof document!=="undefined"&&root)root.MARepairCalculator=(function compactPriceUI(engine){
   "use strict";
-  const SALARY_KEY="ma.repair.salary.v1";
-  function create(){
+  const SALARY_CACHE_KEY="ma.repair.shared-salary.v1";
+  function create({loadSalary,saveSalary,isAdmin=()=>false,notify=()=>{}}={}){
     const root=document.getElementById("repairCalculatorPage"),form=document.getElementById("repairForm");
     if(!root||!form)return null;
     const get=id=>document.getElementById(id);
-    const service=get("repairService"),parts=get("repairParts"),phone=get("repairPhone"),salary=get("repairSalary"),market=get("repairMarket");
+    const service=get("repairService"),parts=get("repairParts"),phone=get("repairPhone"),market=get("repairMarket");
     const quality=form.elements.namedItem("repairQuality"),qualityField=get("repairQualityField"),details=get("repairMarketDetails");
     const breakdown=get("repairBreakdown"),note=get("repairMarketNote"),status=get("repairStatus");
     const format=new Intl.NumberFormat("ru-RU",{maximumFractionDigits:0});
     const money=n=>format.format(n)+" ₽";
     const text=(id,value)=>{get(id).textContent=value};
     const validSalary=n=>Number.isInteger(n)&&n>=1&&n<=10000000;
+    const adminPanel=get("repairPricingSettings"),adminInput=get("repairAdminSalary"),saveButton=get("saveRepairSalaryBtn"),adminStatus=get("repairSalarySettingsStatus"),configNote=get("repairConfigNote");
+    let salary=engine.BASE_SALARY,hasCache=false,confirmed=false,readFailed=false,loading=null,lastRead=0,saving=false,editing=false;
     try{
-      const saved=Number(window.localStorage.getItem(SALARY_KEY));
-      if(validSalary(saved)){salary.defaultValue=String(saved);salary.value=String(saved)}
+      const cached=Number(window.localStorage.getItem(SALARY_CACHE_KEY));
+      if(validSalary(cached)){salary=cached;hasCache=true}
     }catch(_){}
-    function rememberSalary(){
-      if(!validSalary(salary.valueAsNumber))return;
-      salary.defaultValue=salary.value;
-      try{window.localStorage.setItem(SALARY_KEY,salary.value)}catch(_){}
+    function renderAdmin(){
+      const allowed=isAdmin();
+      adminPanel.classList.toggle("hidden",!allowed);
+      if(!allowed){editing=false;adminPanel.open=false}
+      if(!editing)adminInput.value=String(salary);
+      adminInput.disabled=!allowed||saving;
+      saveButton.disabled=!allowed||saving;
     }
+    function renderConfigNote(){
+      const message=readFailed?(hasCache?"Нет связи с настройками. Использован последний сохранённый показатель.":"Настройки недоступны. Использован базовый показатель."):"";
+      configNote.textContent=message;
+      configNote.hidden=!message;
+    }
+    function applySharedSalary(value){
+      if(!validSalary(value))throw Error("Некорректная настройка зарплаты региона.");
+      salary=value;hasCache=true;confirmed=true;readFailed=false;
+      try{window.localStorage.setItem(SALARY_CACHE_KEY,String(value))}catch(_){}
+      renderAdmin();update();
+    }
+    async function refresh(force=false){
+      if(saving||typeof loadSalary!=="function")return false;
+      if(loading)return loading;
+      if(!force&&confirmed&&Date.now()-lastRead<15000)return true;
+      loading=(async()=>{
+        try{
+          const remote=await loadSalary();
+          applySharedSalary(remote===null?engine.BASE_SALARY:remote);
+          lastRead=Date.now();
+          return true;
+        }catch(_){
+          readFailed=true;renderConfigNote();
+          if(isAdmin()&&!editing)adminStatus.textContent="Не удалось обновить настройки из облака.";
+          return false;
+        }
+      })();
+      try{return await loading}finally{loading=null}
+    }
+    adminInput.addEventListener("input",()=>{if(isAdmin()){editing=true;adminStatus.textContent=""}});
+    saveButton.addEventListener("click",async()=>{
+      if(!isAdmin()||saving||typeof saveSalary!=="function")return;
+      const next=adminInput.valueAsNumber;
+      if(!validSalary(next)||!adminInput.validity.valid){adminStatus.textContent="Введите положительную целую сумму.";return}
+      saving=true;renderAdmin();adminStatus.textContent="Сохраняем…";
+      try{
+        if(loading)await loading;
+        if(!isAdmin())throw Error("Войдите как администратор.");
+        const saved=await saveSalary(next);
+        if(saved!==next)throw Error("Облако не подтвердило сохранение.");
+        editing=false;applySharedSalary(saved);lastRead=Date.now();
+        adminStatus.textContent="Сохранено для всех сотрудников.";
+        notify("Зарплата региона сохранена для всех");
+      }catch(error){adminStatus.textContent=error.message||"Не удалось сохранить настройку."}
+      finally{saving=false;renderAdmin()}
+    });
     function toggle(){
       const show=!!engine.services[service.value]?.parts;
       get("repairPartsField").hidden=!show;
@@ -105,16 +156,17 @@
     }
     function update(){
       toggle();
+      renderConfigNote();
       text("repairMarketSummary",market.value.trim()===""?"необязательно":(market.validity.valid?money(market.valueAsNumber):"проверьте цену"));
-      const required=[phone,salary,...(parts.disabled?[]:[parts])];
+      const required=[phone,...(parts.disabled?[]:[parts])];
       if([...required,market].some(el=>el.validity.badInput||(!el.validity.valid&&el.value.trim()!==""))){
         empty("Проверьте введённые суммы.",true);return;
       }
       if(required.some(el=>el.value.trim()==="")){
-        empty(parts.disabled?"Укажите цену телефона и зарплату.":"Укажите цену телефона, зарплату и закупку.");return;
+        empty(parts.disabled?"Укажите цену телефона.":"Укажите цену телефона и закупку.");return;
       }
       try{
-        const r=engine.calculate({phone:phone.valueAsNumber,salary:salary.valueAsNumber,
+        const r=engine.calculate({phone:phone.valueAsNumber,salary,
           parts:parts.disabled?0:parts.valueAsNumber,service:service.value,quality:parts.disabled?"copy":quality.value,
           market:market.value.trim()===""?null:market.valueAsNumber});
         text("repairTotal",money(r.total));
@@ -127,14 +179,14 @@
     }
     form.addEventListener("input",update);
     form.addEventListener("change",update);
-    salary.addEventListener("change",rememberSalary);
-    form.addEventListener("submit",e=>{e.preventDefault();rememberSalary();update()});
-    form.addEventListener("reset",()=>{
-      rememberSalary();
-      setTimeout(()=>{details.open=false;update()},0);
-    });
-    update();
-    return {sync(visible){if(visible)update()}};
+    form.addEventListener("submit",e=>{e.preventDefault();update()});
+    form.addEventListener("reset",()=>setTimeout(()=>{details.open=false;update()},0));
+    renderAdmin();update();
+    return {
+      sync(visible){renderAdmin();if(visible){update();void refresh()}},
+      showSettings(){renderAdmin();if(isAdmin())void refresh()},
+      refresh
+    };
   }
   return {create};
 })(engine);
