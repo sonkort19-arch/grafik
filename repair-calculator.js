@@ -66,46 +66,74 @@
   return {BASE_SALARY,services,calculate};
 })();
   if(typeof module==="object"&&module.exports)module.exports=engine;
-  if(typeof document!=="undefined"&&root)root.MARepairCalculator=(function priceUI(engine){
+  if(typeof document!=="undefined"&&root)root.MARepairCalculator=(function compactPriceUI(engine){
   "use strict";
+  const SALARY_KEY="ma.repair.salary.v1";
   function create(){
     const root=document.getElementById("repairCalculatorPage"),form=document.getElementById("repairForm");
     if(!root||!form)return null;
     const get=id=>document.getElementById(id);
-    const service=get("repairService"),quality=get("repairQuality"),parts=get("repairParts"),out=get("repairResult"),error=get("repairStatus");
-    const fields=[get("repairPhone"),get("repairSalary"),parts,get("repairMarket")];
+    const service=get("repairService"),parts=get("repairParts"),phone=get("repairPhone"),salary=get("repairSalary"),market=get("repairMarket");
+    const quality=form.elements.namedItem("repairQuality"),qualityField=get("repairQualityField"),details=get("repairMarketDetails");
+    const breakdown=get("repairBreakdown"),note=get("repairMarketNote"),status=get("repairStatus");
     const format=new Intl.NumberFormat("ru-RU",{maximumFractionDigits:0});
     const money=n=>format.format(n)+" ₽";
     const text=(id,value)=>{get(id).textContent=value};
-    const toggle=()=>{
-      const meta=engine.services[service.value];
-      const show=!!meta?.parts;
+    const validSalary=n=>Number.isInteger(n)&&n>=1&&n<=10000000;
+    try{
+      const saved=Number(window.localStorage.getItem(SALARY_KEY));
+      if(validSalary(saved)){salary.defaultValue=String(saved);salary.value=String(saved)}
+    }catch(_){}
+    function rememberSalary(){
+      if(!validSalary(salary.valueAsNumber))return;
+      salary.defaultValue=salary.value;
+      try{window.localStorage.setItem(SALARY_KEY,salary.value)}catch(_){}
+    }
+    function toggle(){
+      const show=!!engine.services[service.value]?.parts;
       get("repairPartsField").hidden=!show;
-      get("repairQualityField").hidden=!show;
-      parts.required=show;parts.disabled=!show;quality.disabled=!show;
-    };
+      qualityField.hidden=!show;qualityField.disabled=!show;
+      parts.required=show;parts.disabled=!show;
+    }
     for(const [key,meta] of Object.entries(engine.services))service.add(new Option(meta.label,key));
-    const clear=()=>{out.hidden=true;error.textContent=""};
-    const update=()=>{
-      clear();
+    function empty(message,invalid=false){
+      text("repairTotal","—");
+      breakdown.hidden=true;note.hidden=true;note.textContent="";
+      status.hidden=false;status.textContent=message;
+      status.classList.toggle("repair-price-error",invalid);
+    }
+    function update(){
+      toggle();
+      text("repairMarketSummary",market.value.trim()===""?"необязательно":(market.validity.valid?money(market.valueAsNumber):"проверьте цену"));
+      const required=[phone,salary,...(parts.disabled?[]:[parts])];
+      if([...required,market].some(el=>el.validity.badInput||(!el.validity.valid&&el.value.trim()!==""))){
+        empty("Проверьте введённые суммы.",true);return;
+      }
+      if(required.some(el=>el.value.trim()==="")){
+        empty(parts.disabled?"Укажите цену телефона и зарплату.":"Укажите цену телефона, зарплату и закупку.");return;
+      }
       try{
-        const r=engine.calculate({phone:fields[0].valueAsNumber,salary:fields[1].valueAsNumber,
-          parts:parts.disabled?0:parts.valueAsNumber,service:service.value,quality:quality.value,
-          market:fields[3].value.trim()===""?null:fields[3].valueAsNumber});
+        const r=engine.calculate({phone:phone.valueAsNumber,salary:salary.valueAsNumber,
+          parts:parts.disabled?0:parts.valueAsNumber,service:service.value,quality:parts.disabled?"copy":quality.value,
+          market:market.value.trim()===""?null:market.valueAsNumber});
         text("repairTotal",money(r.total));
-        text("repairBreakdown","Запчасть: "+money(r.parts)+" · Работа и наценка: "+money(r.markup));
-        text("repairRatio",format.format(r.ratio)+"% от стоимости исправного телефона");
-        text("repairMarketNote",r.marketNote);
-        text("repairModelResult",get("repairModel").value.trim()||engine.services[service.value].label);
-        out.hidden=false;
-      }catch(e){error.textContent=e.message}
-    };
-    service.addEventListener("change",()=>{toggle();clear()});
-    form.addEventListener("input",clear);
-    form.addEventListener("submit",e=>{e.preventDefault();update()});
-    form.addEventListener("reset",()=>{setTimeout(()=>{toggle();clear()},0)});
-    toggle();
-    return {sync(visible){if(visible)toggle()}};
+        text("repairPartTotal",money(r.parts));
+        text("repairMarkup",money(r.markup));
+        text("repairRatio",format.format(r.ratio)+"%");
+        note.textContent=r.marketNote;note.hidden=!r.marketNote;
+        breakdown.hidden=false;status.hidden=true;status.textContent="";
+      }catch(e){empty(e.message,true)}
+    }
+    form.addEventListener("input",update);
+    form.addEventListener("change",update);
+    salary.addEventListener("change",rememberSalary);
+    form.addEventListener("submit",e=>{e.preventDefault();rememberSalary();update()});
+    form.addEventListener("reset",()=>{
+      rememberSalary();
+      setTimeout(()=>{details.open=false;update()},0);
+    });
+    update();
+    return {sync(visible){if(visible)update()}};
   }
   return {create};
 })(engine);

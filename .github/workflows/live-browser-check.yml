@@ -6,14 +6,25 @@ on:
       - 'tests/live-browser-check.cjs'
       - 'index.html'
       - 'app.js'
+      - 'repair-calculator.js'
+      - 'styles.css'
+      - 'tests/repair-calculator-browser.cjs'
       - 'lite.html'
+      - '.github/workflows/live-browser-check.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'repair-calculator.js'
+      - 'styles.css'
+      - 'tests/repair-calculator-browser.cjs'
       - '.github/workflows/live-browser-check.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   live-browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +35,10 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.55.0
           npx playwright install --with-deps chromium webkit
+      - name: Verify compact repair calculator in Chromium and WebKit
+        run: node tests/repair-calculator-browser.cjs
       - name: Open the live project in desktop Chrome and mobile Safari engine
+        if: github.event_name != 'pull_request'
         run: node tests/live-browser-check.cjs
       - name: Save browser screenshots and diagnostics
         if: always()

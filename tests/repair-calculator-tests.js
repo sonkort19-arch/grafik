@@ -195,4 +195,7 @@ assert(app.includes('const repairCalculator=window.MARepairCalculator?.create();
 assert(!app.includes('op:"repair-calculator"'));
 assert(app.includes('$("repairTab").classList.remove("hidden")'));
 assert(!fs.readFileSync("supabase/functions/ma-shifts/index.ts","utf8").includes("handleRepairCalculator"));
+assert(!section.includes('type="submit"'));
+assert.equal((section.match(/name="repairQuality"/g)||[]).length,3);
+assert(section.includes('<details class="repair-market"'));
 console.log("Public calculator: "+cases.length+" calculation cases, 5 invalid inputs and access guards passed");
