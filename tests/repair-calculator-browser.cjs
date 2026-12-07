@@ -97,7 +97,7 @@ async function run(engine,options,name){
     assert(layout.scrollWidth<=layout.viewport+1,JSON.stringify(layout));
     if(options.isMobile){
       assert(layout.height<620,JSON.stringify(layout));
-      const fit=await page.evaluate(()=>({height:document.documentElement.scrollHeight,viewport:innerHeight,resultBottom:document.getElementById("repairResult").getBoundingClientRect().bottom,navTop:document.querySelector(".bottom").getBoundingClientRect().top}));
+      const fit=await page.evaluate(()=>({height:document.documentElement.scrollHeight,viewport:innerHeight,resultBottom:document.getElementById("repairResult").getBoundingClientRect().bottom,navTop:document.querySelector(".bottom").getBoundingClientRect().top,appHeight:document.querySelector(".app").getBoundingClientRect().height,bodyPadding:getComputedStyle(document.body).paddingBottom,cardHeight:document.querySelector(".repair-price-card").getBoundingClientRect().height,navHeight:document.querySelector(".bottom").getBoundingClientRect().height}));
       assert(fit.height<=fit.viewport+2,JSON.stringify(fit));
       assert(fit.resultBottom<=fit.navTop,JSON.stringify(fit));
       await page.evaluate(()=>scrollTo(0,200));

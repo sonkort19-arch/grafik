@@ -88,7 +88,25 @@ body.startup-shift-mode .daily-report-fields textarea{width:100%;box-sizing:bord
 /* Calculator is independent of the selected employee; allow natural scrolling only when content actually exceeds the viewport. */
 body.repair-page-active:not(.startup-shift-mode) .employee-identity-bar{display:none!important}
 @media(max-width:899px){
-  body.repair-page-active:not(.startup-shift-mode) .app{min-height:0}
-  body.repair-page-active:not(.startup-shift-mode) .page{padding-top:6px;padding-bottom:8px}
+  /* The navigation occupies its actual height instead of reserving a second padded area. */
+  body.repair-page-active:not(.startup-shift-mode){display:flex;flex-direction:column;min-height:100dvh;padding-bottom:0}
+  body.repair-page-active:not(.startup-shift-mode) .app{flex:1 0 auto;min-height:0}
+  body.repair-page-active:not(.startup-shift-mode) .page{padding-top:4px;padding-bottom:6px}
+  body.repair-page-active:not(.startup-shift-mode)>.bottom{position:sticky;bottom:0;flex:0 0 auto}
   .ma-header-actions{gap:7px}
 }
+@media(max-width:899px) and (max-height:740px){
+  body.repair-page-active:not(.startup-shift-mode) .topbar{padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}
+  body.repair-page-active:not(.startup-shift-mode) .page{padding-top:0;padding-bottom:0}
+  .repair-price-card{margin:0 auto;padding:6px 8px}
+  .repair-price-head{margin-bottom:3px}
+  .repair-price-form{gap:4px}
+  .repair-price-form input:not([type=radio]),.repair-price-form select{margin-top:2px}
+  .repair-price-form label{line-height:1.15}
+  .repair-quality legend{margin-bottom:2px}
+  .repair-price-result{gap:3px;padding:7px 9px}
+  .repair-result-grid{padding-top:5px}
+  .repair-price-disclaimer{margin-top:3px;font-size:10px}
+  .repair-reset{min-height:32px}
+}
+
