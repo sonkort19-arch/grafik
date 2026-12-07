@@ -64,6 +64,9 @@ async function run(engine,options,name){
     assert.equal(await page.locator("#repairMarketDetails").getAttribute("open"),null);
     assert.equal(await page.locator('button[type="submit"]').count(),0);
     await expectTotal("—");
+    assert.equal(await page.locator("#repairModel").count(),0);
+    assert.equal(await page.locator("#repairCostGrid #repairPhone").count(),1);
+    assert.equal(await page.locator("#repairCostGrid #repairParts").count(),1);
     await page.locator("#repairPhone").fill("45000");
     await page.locator("#repairParts").fill("5000");
     await expectTotal("9000₽");
@@ -73,7 +76,6 @@ async function run(engine,options,name){
     await expectTotal("11000₽");
     await page.locator("#repairSalary").fill("100000");
     await expectTotal("15000₽");
-    await page.locator("#repairModel").fill("iPhone 15 Pro");
     await page.locator('label:has(input[value="copy"])').click();
     await expectTotal("11500₽");
     await page.locator("#repairMarketDetails summary").click();

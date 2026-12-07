@@ -168,14 +168,11 @@ body.app-booting .app-boot-text{margin-top:8px;color:#64748b;font-size:14px}
           <button type="reset" form="repairForm" class="repair-reset" aria-label="Сбросить расчёт">Сбросить</button>
         </div>
         <form id="repairForm" class="repair-price-form">
-          <div class="repair-price-grid">
-            <label>Модель <span class="repair-optional">(необяз.)</span><input id="repairModel" maxlength="100" placeholder="iPhone 15 Pro"></label>
-            <label>Цена б/у телефона, ₽<input id="repairPhone" type="number" inputmode="numeric" min="1" max="10000000" step="1" placeholder="45000" required></label>
-          </div>
           <div class="repair-price-grid" id="repairCostGrid">
-            <label>Зарплата региона, ₽<input id="repairSalary" type="number" inputmode="numeric" min="1" max="10000000" step="1" value="63000" required></label>
+            <label>Цена б/у телефона, ₽<input id="repairPhone" type="number" inputmode="numeric" min="1" max="10000000" step="1" placeholder="45000" required></label>
             <label id="repairPartsField">Закупка запчасти, ₽<input id="repairParts" type="number" inputmode="numeric" min="0" max="10000000" step="1" placeholder="5000" required></label>
           </div>
+          <label>Зарплата региона, ₽<input id="repairSalary" type="number" inputmode="numeric" min="1" max="10000000" step="1" value="63000" required></label>
           <label>Услуга<select id="repairService" required></select></label>
           <fieldset id="repairQualityField" class="repair-quality">
             <legend>Качество запчасти</legend>

@@ -190,6 +190,8 @@ const html=fs.readFileSync("index.html","utf8");
 const section=html.match(/<section id="repairCalculatorPage"[\s\S]*?<\/section>/)[0];
 assert(!/repairPin|repairUnlock|repairAccess|type="password"|iframe/.test(section));
 assert(section.includes('id="repairForm"'));
+assert(!section.includes('id="repairModel"'),"Unused model field must not be required or displayed");
+assert(!fs.readFileSync("repair-calculator.js","utf8").includes("repairModel"),"Pricing must not depend on device model");
 const app=fs.readFileSync("app.js","utf8");
 assert(app.includes('const repairCalculator=window.MARepairCalculator?.create();'));
 assert(!app.includes('op:"repair-calculator"'));
