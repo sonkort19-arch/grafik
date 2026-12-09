@@ -1,5 +1,5 @@
 /* ВАЖНО: основной redesign-слой импортирует styles-legacy.css — это активная базовая зависимость, не удалять. */
-@import url("./styles-redesign-v5.css");
+@import url("./styles-redesign-v5.css?v=20261210-navigation");
 @import url("./styles-stage6.css");
 @import url("./styles-stage8.css");
 
@@ -30,7 +30,6 @@ body.startup-shift-mode .daily-report-fields textarea{width:100%;box-sizing:bord
 .shift-report-history ol{padding-left:22px;margin:8px 0 12px}
 .shift-report-history li{margin:6px 0;overflow-wrap:anywhere}
 
-.tab[data-tab="repairCalculator"]::before{content:"▦"}
 .repair-price-card{max-width:560px;margin:4px auto;padding:10px;box-sizing:border-box;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .repair-price-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
 .repair-price-card h2{margin:0;font-size:19px;line-height:1.2}
@@ -66,10 +65,6 @@ body.startup-shift-mode .daily-report-fields textarea{width:100%;box-sizing:bord
 .repair-price-error{color:#b42318!important}
 .repair-reset{flex:none;min-height:36px;padding:4px 7px!important;color:#64748b!important;background:transparent!important;border:0!important;box-shadow:none!important;font-size:13px!important;font-weight:500;cursor:pointer}
 .repair-price-disclaimer{margin:6px 0 0;text-align:center;font-size:11px}
-@media(max-width:899px){
-  body:not(.startup-shift-mode):not(.employee-phone-mode):not(.service-device-mode) .bottom-inner.admin-five{grid-template-columns:repeat(6,minmax(0,1fr))!important}
-  body:not(.startup-shift-mode):not(.employee-phone-mode):not(.service-device-mode) .bottom-inner.admin-five .tab{font-size:9px;white-space:normal;overflow-wrap:anywhere}
-}
 
 /* One account entry point, shared by all schedule views. */
 .ma-header-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
